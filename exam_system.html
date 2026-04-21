@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Exam System | Professional Portal</title>
+    <link rel="stylesheet" href="exam_system.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <header>
+        <div id="appLogo" style="cursor: pointer;">
+            <h1>
+                <i data-lucide="graduation-cap"></i>
+                Enterprise Exam System
+            </h1>
+        </div>
+        
+        <div class="user-info" id="userInfo" style="display: none;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i data-lucide="user" size="18"></i>
+                <span id="userNameDisplay"></span>
+            </div>
+            
+            <div id="adminLinks" style="display: none; gap: 8px;">
+                <button class="btn-secondary" onclick="openBackupModal()">
+                    <i data-lucide="database"></i> Backup
+                </button>
+                <button class="btn-secondary" onclick="importData()">
+                    <i data-lucide="upload"></i> Restore
+                </button>
+            </div>
+            
+            <button class="btn-secondary" onclick="logout()" title="Logout">
+                <i data-lucide="log-out"></i>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- STUDENT LOGIN SECTION -->
+        <div id="studentLogin" class="section active">
+            <div class="login-container">
+                <div class="login-card">
+                    <div style="text-align: center; margin-bottom: 32px;">
+                        <i data-lucide="book-open" size="48" style="color: var(--primary); margin-bottom: 16px;"></i>
+                        <h2>Student Portal</h2>
+                        <p style="color: var(--text-muted); font-size: 14px;">Please enter your credentials to continue.</p>
+                    </div>
+                    <form onsubmit="studentLogin(event)">
+                        <div class="form-group">
+                            <label for="studentName">Full Name</label>
+                            <input type="text" id="studentName" required placeholder="e.g. John Doe">
+                        </div>
+                        <div class="form-group">
+                            <label for="studentIndex">Index Number</label>
+                            <input type="text" id="studentIndex" required placeholder="e.g. 10293847">
+                        </div>
+                        <button type="submit" class="btn-primary" style="margin-top: 8px;">
+                            Sign In to Portal <i data-lucide="arrow-right"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN LOGIN SECTION -->
+        <div id="adminLogin" class="section">
+            <div class="login-container">
+                <div class="login-card">
+                    <div style="text-align: center; margin-bottom: 32px;">
+                        <i data-lucide="shield-check" size="48" style="color: var(--primary); margin-bottom: 16px;"></i>
+                        <h2>Administrator</h2>
+                        <p style="color: var(--text-muted); font-size: 14px;">Secure administrative access required.</p>
+                    </div>
+                    <form onsubmit="adminLogin(event)">
+                        <div class="form-group">
+                            <label for="adminCode">Secret Access Code</label>
+                            <input type="password" id="adminCode" required placeholder="••••••••">
+                        </div>
+                        <button type="submit" class="btn-primary" style="margin-top: 8px;">
+                            Verify Access <i data-lucide="shield"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- STUDENT PORTAL -->
+        <div id="student" class="section">
+            <div id="coursesView">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; border-bottom: 1px solid var(--border); padding-bottom: 16px;">
+                    <div>
+                        <h2 style="margin-bottom: 4px;">Available Courses</h2>
+                        <p style="color: var(--text-muted);">Select a course to begin your examination.</p>
+                    </div>
+                    <div class="badge" style="background: var(--primary-light); color: var(--primary);">
+                        <i data-lucide="calendar" size="14"></i> &nbsp; <span id="currentDateDisplay"></span>
+                    </div>
+                </div>
+                <div class="grid" id="coursesList"></div>
+            </div>
+
+            <!-- Active Exam -->
+            <div id="examView" style="display: none;">
+                <div style="max-width: 840px; margin: 0 auto;">
+                    <div class="exam-header">
+                        <div>
+                            <h2 id="currentCourseName">Course Name</h2>
+                            <div id="examTimer" style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--danger); margin-top: 4px;">
+                                <i data-lucide="timer" size="18"></i> 03:00
+                            </div>
+                        </div>
+                        <button class="btn-secondary" onclick="if(confirm('Are you sure you want to exit? Your progress will be lost.')) backToCoursesStudent()">
+                            <i data-lucide="x"></i> Exit Exam
+                        </button>
+                    </div>
+
+                    <div class="progress-container">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+
+                    <div class="question-display" id="questionDisplay"></div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <p style="color: var(--text-muted); font-size: 14px;">Please select the best answer and click next.</p>
+                        <div style="display: flex; gap: 12px;">
+                            <button class="btn-primary" id="nextBtn" onclick="nextQuestion()">
+                                Next Question <i data-lucide="chevron-right"></i>
+                            </button>
+                            <button class="btn-success" id="submitBtn" onclick="submitExam()" style="display: none;">
+                                Final Submission <i data-lucide="check-circle"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exam Results -->
+            <div id="resultView" style="display: none;">
+                <div style="max-width: 600px; margin: 40px auto;">
+                    <div class="card" style="text-align: center;">
+                        <i data-lucide="award" size="64" style="color: var(--warning); margin-bottom: 24px;"></i>
+                        <h2 style="margin-bottom: 8px;">Examination Complete</h2>
+                        <p style="color: var(--text-muted); margin-bottom: 32px;">Your performance has been recorded successfully.</p>
+                        
+                        <div style="background: var(--gray-50); padding: 32px; border-radius: 12px; margin-bottom: 32px;">
+                            <div style="font-size: 48px; font-weight: 700; color: var(--primary);" id="finalScore">0</div>
+                            <div style="font-size: 18px; color: var(--text-muted); font-weight: 500;" id="percentageScore">0%</div>
+                        </div>
+
+                        <button class="btn-primary" onclick="backToCoursesStudent()" style="width: 100%;">
+                            Return to Course Dashboard <i data-lucide="layout-dashboard"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN PORTAL -->
+        <div id="admin" class="section">
+            <div class="admin-nav">
+                <button class="active" onclick="showAdminView('courses')">
+                    <i data-lucide="book"></i> Manage Courses
+                </button>
+                <button onclick="showAdminView('questions')">
+                    <i data-lucide="help-circle"></i> Manage Questions
+                </button>
+                <button onclick="showAdminView('students')">
+                    <i data-lucide="users"></i> Performance
+                </button>
+            </div>
+
+            <!-- Manage Courses -->
+            <div id="coursesAdmin" class="admin-view">
+                <div class="grid" style="grid-template-columns: 1fr 2fr;">
+                    <div class="card">
+                        <h2 id="courseFormTitle">Course Details</h2>
+                        <form onsubmit="addCourse(event)">
+                            <div class="form-group">
+                                <label>Course Name</label>
+                                <input type="text" id="courseName" required placeholder="e.g. Intro to Logic">
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <textarea id="courseDescription" placeholder="Brief course overview..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Questions to Display</label>
+                                <input type="number" id="courseQuestionCount" value="10" min="1" required style="width: 100px;">
+                            </div>
+                            <div style="display: flex; gap: 10px;">
+                                <button type="submit" id="courseSubmitBtn" class="btn-primary">Save Course</button>
+                                <button type="button" id="cancelCourseEditBtn" class="btn-secondary" style="display: none;" onclick="cancelCourseEdit()">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h2>Existing Courses</h2>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Course Name</th>
+                                        <th>Questions</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="coursesTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manage Questions -->
+            <div id="questionsAdmin" class="admin-view" style="display: none;">
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                        <h2 id="questionFormTitle">Question Editor</h2>
+                        <button class="btn-secondary" onclick="toggleBulkImport()" id="bulkToggleBtn">
+                            <i data-lucide="layers"></i> Bulk Import
+                        </button>
+                    </div>
+
+                    <form id="singleQuestionForm" onsubmit="addQuestion(event)">
+                        <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div class="form-group">
+                                <label>Target Course</label>
+                                <select id="questionCourse" required>
+                                    <option value="">-- Select Course --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Question Type</label>
+                                <select id="questionType" required onchange="updateQuestionType()">
+                                    <option value="multiple-choice">Multiple Choice</option>
+                                    <option value="multiple-select">Multiple Select</option>
+                                    <option value="true-false">True/False</option>
+                                    <option value="short-answer">Short Answer</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Question Content</label>
+                            <textarea id="questionText" required placeholder="Type your question here..."></textarea>
+                        </div>
+
+                        <div id="optionsContainer" class="form-group"></div>
+                        <div id="correctAnswerContainer" class="form-group"></div>
+
+                        <div style="display: flex; gap: 12px; margin-top: 16px;">
+                            <button type="submit" id="questionSubmitBtn" class="btn-primary">
+                                <i data-lucide="save"></i> Save Question
+                            </button>
+                            <button type="button" id="cancelEditBtn" class="btn-secondary" style="display: none;" onclick="cancelEdit()">Discard</button>
+                        </div>
+                    </form>
+
+                    <!-- Bulk Import Section -->
+                    <div id="bulkImportSection" style="display: none;">
+                        <div class="form-group">
+                            <label>Import to Course</label>
+                            <select id="bulkImportCourse">
+                                <option value="">-- Select Course --</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-top: 16px;">
+                            <label>JSON Structure</label>
+                            <textarea id="bulkJsonInput" placeholder="[{ 'text': '...', 'type': '...', ... }]" style="min-height: 200px; font-family: monospace;"></textarea>
+                        </div>
+                        <button class="btn-primary" onclick="previewBulkImport()" style="margin-top: 16px;">
+                            <i data-lucide="eye"></i> Preview Data
+                        </button>
+                    </div>
+
+                    <!-- Preview Table -->
+                    <div id="bulkPreviewContainer" style="display: none; margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px;">
+                        <h3>Import Preview (<span id="previewCount">0</span> records)</h3>
+                        <div class="table-container" style="margin-top: 16px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Content</th>
+                                        <th>Type</th>
+                                        <th>Key</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bulkPreviewTable"></tbody>
+                            </table>
+                        </div>
+                        <div style="display: flex; gap: 12px; margin-top: 24px;">
+                            <button class="btn-success" onclick="confirmBulkUpload()">Confirm Upload</button>
+                            <button class="btn-secondary" onclick="cancelBulkPreview()">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Library</h2>
+                    <div id="questionsList"></div>
+                </div>
+            </div>
+
+            <!-- Student Scores -->
+            <div id="studentsAdmin" class="admin-view" style="display: none;">
+                <div id="statsContainer" class="stats"></div>
+
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                        <h2>Analytics Dashboard</h2>
+                        <div style="display: flex; gap: 12px; align-items: center;">
+                            <select id="courseFilter" onchange="filterScores()" style="min-width: 200px;">
+                                <option value="">All Courses</option>
+                            </select>
+                            <button class="btn-success" onclick="exportToExcel()">
+                                <i data-lucide="download"></i> Excel
+                            </button>
+                            <button class="btn-pdf" onclick="exportToPDF()">
+                                <i data-lucide="file-text"></i> PDF
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Course</th>
+                                    <th>Score</th>
+                                    <th>Grade</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scoresTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Backup Modal -->
+    <div id="backupModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Data Backup</h2>
+                <p style="color: var(--text-muted);">Choose the datasets you wish to export.</p>
+            </div>
+            <div class="modal-body" style="margin-top: 24px;">
+                <div style="display: flex; flex-direction: column; gap: 16px;">
+                    <label style="display: flex; align-items: center; gap: 12px; cursor: pointer; text-transform: none; letter-spacing: 0;">
+                        <input type="checkbox" id="backupCourses" checked style="width: 20px; height: 20px;"> 
+                        <span>Courses & Metadata</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 12px; cursor: pointer; text-transform: none; letter-spacing: 0;">
+                        <input type="checkbox" id="backupQuestions" checked style="width: 20px; height: 20px;"> 
+                        <span>Question Library</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 12px; cursor: pointer; text-transform: none; letter-spacing: 0;">
+                        <input type="checkbox" id="backupResults" checked style="width: 20px; height: 20px;"> 
+                        <span>Student Performance Records</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeBackupModal()">Cancel</button>
+                <button class="btn-primary" onclick="exportData()">Generate Backup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div id="modalOverlay" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">System Notification</h2>
+            </div>
+            <div class="modal-body" id="modalMessage">
+                Notification content.
+            </div>
+            <div class="modal-footer">
+                <button id="modalCancelBtn" class="btn-secondary">Cancel</button>
+                <button id="modalConfirmBtn" class="btn-primary">Acknowledge</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    
+    <script src="exam_system.js"></script>
+</body>
+</html>
